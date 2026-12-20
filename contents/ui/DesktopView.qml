@@ -238,11 +238,11 @@ Item {
                 RadialAlbum {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    spectrum: root.spectrum
-                    audioLevel: root.audioLevel
+                    spectrum: root.visible ? root.spectrum : []
+                    audioLevel: root.visible ? root.audioLevel : 0
                     artUrl: root.artUrl
                     colors: root.displayColors
-                    playing: root.renderActive && root.mediaPlaying
+                    playing: root.visible && root.mediaPlaying
                 }
 
                 PlaybackControls {
@@ -271,7 +271,7 @@ Item {
         }
 
         DesktopLyrics {
-            renderActive: root.renderActive
+            renderActive: root.visible
             preferredFont: root.lyricFont
             anchors.left: leftPane.right
             anchors.leftMargin: 12

@@ -69,6 +69,7 @@ Item {
     readonly property color primaryColor: colors && colors.length > 0
                                                   ? colors[0] : "#8b5cf6"
     property string preferredFont: ""
+    property bool showHeader: true
     readonly property string originalFontFamily: Fonts.select(preferredFont, Qt.fontFamilies(), Qt.application.font.family)
     readonly property bool translationAvailable: Boolean(
                                                 lyricWindow
@@ -83,6 +84,7 @@ Item {
         spacing: 0
 
         QQC2.Label {
+            visible: root.showHeader
             text: root.mediaPlaying ? qsTr("NOW PLAYING") : qsTr("PAUSED")
             color: "#e2e5ef"
             font.pixelSize: 10
@@ -92,6 +94,7 @@ Item {
         }
 
         QQC2.Label {
+            visible: root.showHeader
             Layout.fillWidth: true
             Layout.topMargin: 7
             text: root.trackTitle || qsTr("等待音乐")
@@ -103,6 +106,7 @@ Item {
         }
 
         QQC2.Label {
+            visible: root.showHeader
             Layout.fillWidth: true
             Layout.topMargin: 1
             text: root.trackArtist || qsTr("Panon · Chromatic Radial")
@@ -111,9 +115,10 @@ Item {
             elide: Text.ElideRight
         }
 
-        Item { Layout.preferredHeight: 12 }
+        Item { visible: root.showHeader; Layout.preferredHeight: 12 }
 
         Rectangle {
+            visible: root.showHeader
             Layout.fillWidth: true
             Layout.preferredHeight: 1
             gradient: Gradient {
@@ -146,7 +151,7 @@ Item {
                     fragmentShader: Qt.resolvedUrl("shaders/lyric-fade.frag.qsb")
                 }
                 reuseItems: true
-                cacheBuffer: height
+                cacheBuffer: Math.round(height / 2)
                 spacing: root.hasTranslation ? 3 : 5
                 model: root.lyricEntries
                 currentIndex: root.browsing ? -1 : root.currentLyricIndex
@@ -264,11 +269,11 @@ Item {
                         RubyLyric {
                             id: rubyLine
                             width: parent.width
-                            visible: words.length > 0 || (showReadings && segments.some(part => Boolean(part.reading)))
+                            visible: karaoke || showReadings
                             segments: lyricDelegate.modelData.ruby && lyricDelegate.modelData.ruby.length
                                       ? lyricDelegate.modelData.ruby : [{text: lyricDelegate.modelData.text || "", reading: ""}]
                             words: lyricDelegate.modelData.words || []
-                            position: lyricDelegate.isCurrent ? root.mediaPosition : 0
+                            position: karaoke && root.renderActive ? root.mediaPosition : 0
                             karaoke: lyricDelegate.isCurrent && words.length > 0
                             showReadings: root.showFurigana && segments.some(part => Boolean(part.reading))
                             pixelSize: lyricDelegate.isCurrent ? 21 : (root.hasTranslation ? 14 : 15)

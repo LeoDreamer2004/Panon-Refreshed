@@ -19,6 +19,12 @@ def execute_command(state, command):
         return False
     player = dbus.Interface(obj, PLAYER_INTERFACE)
     action = command.get("action")
+    if action in ("volumeUp", "volumeDown"):
+        volume = float(caps.get("Volume", 0))
+        if not math.isfinite(volume):
+            return False
+        props.Set(PLAYER_INTERFACE, "Volume", dbus.Double(max(0, min(1, volume + (0.05 if action == "volumeUp" else -0.05)))), timeout=2)
+        return True
     if action == "seek":
         track = str(caps.get("Metadata", {}).get("mpris:trackid", ""))
         if not caps.get("CanSeek") or not track.startswith("/") or track != state.track_id or command.get("trackId") != track:

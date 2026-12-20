@@ -12,6 +12,7 @@ Flow {
     property bool karaoke: false
     property bool showReadings: true
     readonly property real sungCharacters: {
+        if (!karaoke) return 0
         let count = 0
         for (const word of words) {
             if (position < word.start) break
@@ -22,6 +23,7 @@ Flow {
         return count
     }
     readonly property var tokens: {
+        if (!karaoke && !showReadings) return []
         const result = []
         let offset = 0
         for (const part of segments) {
@@ -30,8 +32,17 @@ Flow {
                 result.push({text: part.text, reading: part.reading, offset: offset, length: length})
                 offset += length
             }
-            else for (const character of Array.from(part.text))
-                result.push({text: character, reading: "", offset: offset++, length: 1})
+            else {
+                // Unannotated runs need character precision only during karaoke.
+                // Keep runs short so Flow can still wrap long lines.
+                const characters = Array.from(part.text)
+                const step = karaoke ? 1 : 4
+                for (let i = 0; i < characters.length; i += step) {
+                    const chunk = characters.slice(i, i + step)
+                    result.push({text: chunk.join(""), reading: "", offset, length: chunk.length})
+                    offset += chunk.length
+                }
+            }
         }
         return result
     }
@@ -77,21 +88,23 @@ Flow {
                 fontSizeMode: Text.HorizontalFit
                 color: root.karaoke ? "#80909f" : root.textColor
             }
-            Item {
+            Loader {
                 x: original.x
                 y: original.y
                 width: original.width * token.progress
                 height: original.height
                 clip: true
-                visible: root.karaoke
-                Text {
-                    width: original.width
-                    text: original.text
-                    textFormat: Text.PlainText
-                    font: original.font
-                    fontSizeMode: original.fontSizeMode
-                    horizontalAlignment: Text.AlignHCenter
-                    color: "#ffffff"
+                active: root.karaoke
+                sourceComponent: Item {
+                    Text {
+                        width: original.width
+                        text: original.text
+                        textFormat: Text.PlainText
+                        font: original.font
+                        fontSizeMode: original.fontSizeMode
+                        horizontalAlignment: Text.AlignHCenter
+                        color: "#ffffff"
+                    }
                 }
             }
         }

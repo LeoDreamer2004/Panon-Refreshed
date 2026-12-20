@@ -64,6 +64,15 @@ Item {
         id: radialSpectrum
         anchors.fill: parent
         readonly property int rayCount: 64
+        readonly property bool software: GraphicsInfo.api === GraphicsInfo.Software
+
+        function group(i) {
+            if (software) return Qt.vector4d(0, 0, 0, 0)
+            const bands = root.spectrum
+            if (bands && bands.length === rayCount)
+                return Qt.vector4d(bands[i], bands[i + 1], bands[i + 2], bands[i + 3])
+            return Qt.vector4d(magnitudeAt(i), magnitudeAt(i + 1), magnitudeAt(i + 2), magnitudeAt(i + 3))
+        }
 
         function magnitudeAt(index) {
             const bands = root.spectrum
@@ -79,8 +88,37 @@ Item {
                     + (Number(bands[upper]) || 0) * fraction
         }
 
+        ShaderEffect {
+            id: rays
+            anchors.centerIn: parent
+            width: Math.min(parent.width, parent.height)
+            height: width
+            visible: !radialSpectrum.software && status !== ShaderEffect.Error
+            property real side: width
+            property color primary: root.primaryColor
+            property color secondary: root.secondaryColor
+            property color tertiary: root.tertiaryColor
+            property vector4d bands0: radialSpectrum.group(0)
+            property vector4d bands1: radialSpectrum.group(4)
+            property vector4d bands2: radialSpectrum.group(8)
+            property vector4d bands3: radialSpectrum.group(12)
+            property vector4d bands4: radialSpectrum.group(16)
+            property vector4d bands5: radialSpectrum.group(20)
+            property vector4d bands6: radialSpectrum.group(24)
+            property vector4d bands7: radialSpectrum.group(28)
+            property vector4d bands8: radialSpectrum.group(32)
+            property vector4d bands9: radialSpectrum.group(36)
+            property vector4d bands10: radialSpectrum.group(40)
+            property vector4d bands11: radialSpectrum.group(44)
+            property vector4d bands12: radialSpectrum.group(48)
+            property vector4d bands13: radialSpectrum.group(52)
+            property vector4d bands14: radialSpectrum.group(56)
+            property vector4d bands15: radialSpectrum.group(60)
+            fragmentShader: Qt.resolvedUrl("shaders/radial.frag.qsb")
+        }
+
         Repeater {
-            model: radialSpectrum.rayCount
+            model: radialSpectrum.software || rays.status === ShaderEffect.Error ? radialSpectrum.rayCount : 0
 
             Item {
                 id: ray
